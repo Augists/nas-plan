@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 730" width="1080" height="730" role="img" aria-labelledby="title desc">
+<title id="title">CachyOS 家用 NAS 存储架构</title>
+<desc id="desc">局域网经 Samba 和 mergerfs 访问数据盘。Immich 和影音容器直接挂载数据目录。SnapRAID 每天更新独立校验盘，系统盘上的数据库每日导出到数据盘。照片每天、加密核心包每月分别发往阿里云盘和百度网盘。</desc>
+<style>
+text {font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;fill:#132d45;font-size:19px}
+.head {font-size:26px;font-weight:700}
+.label {font-size:17px;font-weight:600}
+.sub {fill:#465e72}
+.path {font-family:Consolas,"Liberation Mono",monospace;font-size:19px}
+.light {fill:#fff}
+.mint {fill:#92ebdc}
+</style>
+<rect width="1080" height="730" rx="20" fill="#f1f5f9"/>
+<text x="32" y="46" class="head" text-anchor="start">CachyOS  /  存储架构</text>
+<text x="1048" y="45" class="sub" text-anchor="end">1 块 NVMe 系统盘   +   2 块 USB 硬盘</text>
+<rect x="30" y="72" width="328" height="144" rx="14" fill="white" stroke="#cfdae6"/>
+<g transform="translate(52 94)">
+<path d="M0 1h31v20H0z M15 21v7m-8 0h16" stroke="#08766f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<text x="100" y="120" class="head" text-anchor="start">局域网共享</text>
+<text x="52" y="161" class="" text-anchor="start">Samba  ·  NAS 共享</text>
+<text x="52" y="191" class="sub" text-anchor="start">mergerfs   /mnt/pool</text>
+<path d="M118 217V268 M111 261l7 7 7 -7" stroke="#08766f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="133" y="248.5" class="label" text-anchor="start">合并目录</text>
+<rect x="376" y="72" width="328" height="144" rx="14" fill="white" stroke="#cfdae6"/>
+<g transform="translate(398 94)">
+<path d="M6 0h19v31H6z M14 26h3" stroke="#08766f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<text x="446" y="120" class="head" text-anchor="start">手机照片</text>
+<text x="398" y="161" class="" text-anchor="start">Immich  ·  上传原图</text>
+<text x="398" y="191" class="sub" text-anchor="start">历史图库以只读方式接入</text>
+<path d="M464 217V268 M457 261l7 7 7 -7" stroke="#08766f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="479" y="248.5" class="label" text-anchor="start">直接挂载</text>
+<rect x="722" y="72" width="328" height="144" rx="14" fill="white" stroke="#cfdae6"/>
+<g transform="translate(744 94)">
+<path d="M0 3h32v24H0z M12 9l10 6-10 6z" stroke="#08766f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<text x="792" y="120" class="head" text-anchor="start">下载与影音</text>
+<text x="744" y="161" class="" text-anchor="start">qBittorrent  ·  下载</text>
+<text x="744" y="191" class="sub" text-anchor="start">Jellyfin  ·  只读播放</text>
+<path d="M810 217V268 M803 261l7 7 7 -7" stroke="#08766f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="825" y="248.5" class="label" text-anchor="start">直接挂载</text>
+<rect x="30" y="271" width="1020" height="163" rx="14" fill="#112f47" stroke="none"/>
+<text x="54" y="315" class="head light" text-anchor="start">数据盘   /mnt/disk1</text>
+<text x="1026" y="313" class="mint" text-anchor="end">4 TB   ·   ext4   ·   可单盘读取</text>
+<path d="M54 335H1026" stroke="#466074" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="54" y="372" class="mint" text-anchor="start">共享目录</text>
+<text x="54" y="407" class="path light" text-anchor="start">docs/   personal/</text>
+<text x="337" y="372" class="mint" text-anchor="start">照片与分类视图</text>
+<text x="337" y="407" class="path light" text-anchor="start">apps/immich/   photos/   Phone/</text>
+<text x="784" y="372" class="mint" text-anchor="start">影音与下载</text>
+<text x="784" y="407" class="path light" text-anchor="start">media/   downloads/</text>
+<path d="M118 435V494 M111 487l7 7 7 -7" stroke="#a35412" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="133" y="470.5" class="label" text-anchor="start">每日同步校验</text>
+<path d="M464 435V494 M457 442l7 -7 7 7" stroke="#285da9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="479" y="470.5" class="label" text-anchor="start">每日导出数据库</text>
+<path d="M810 435V494 M803 487l7 7 7 -7" stroke="#08766f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="825" y="470.5" class="label" text-anchor="start">每日复制两套图库</text>
+<rect x="30" y="497" width="328" height="206" rx="14" fill="white" stroke="#cfdae6"/>
+<path d="M53 524v22" stroke="#a35412" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="69" y="545" class="head" text-anchor="start">独立校验盘</text>
+<text x="51" y="578" class="sub" text-anchor="start">4 TB  ·  ext4  ·  /mnt/parity</text>
+<path d="M51 593h286" stroke="#dfE7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="51" y="622" class="" text-anchor="start">SnapRAID 定时校验</text>
+<text x="51" y="652" class="" text-anchor="start">不加入共享池</text>
+<text x="51" y="682" class="" text-anchor="start">下载目录排除在校验外</text>
+<rect x="376" y="497" width="328" height="206" rx="14" fill="white" stroke="#cfdae6"/>
+<path d="M399 524v22" stroke="#285da9" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="415" y="545" class="head" text-anchor="start">系统盘</text>
+<text x="397" y="578" class="sub" text-anchor="start">1 TB 级 NVMe  ·  Btrfs</text>
+<path d="M397 593h286" stroke="#dfE7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="397" y="622" class="" text-anchor="start">PostgreSQL 与应用配置</text>
+<text x="397" y="652" class="" text-anchor="start">每月打包配置和最新导出</text>
+<text x="397" y="682" class="" text-anchor="start">age 加密后上传两端</text>
+<rect x="722" y="497" width="328" height="206" rx="14" fill="white" stroke="#cfdae6"/>
+<path d="M745 524v22" stroke="#08766f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="761" y="545" class="head" text-anchor="start">双云备份</text>
+<text x="743" y="578" class="sub" text-anchor="start">阿里云盘  +  百度网盘</text>
+<path d="M743 593h286" stroke="#dfE7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="743" y="622" class="" text-anchor="start">rclone 经 OpenList 传输</text>
+<text x="743" y="652" class="" text-anchor="start">每日  ·  图库原件与 XMP</text>
+<text x="743" y="682" class="" text-anchor="start">每月  ·  加密核心包</text>
+</svg>

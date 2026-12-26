@@ -1,5 +1,22 @@
 # 存储与备份设计
 
+[![数据盘、系统盘、独立校验盘与双云的读写关系](docs/storage.svg)](docs/storage.svg)
+
+## 为什么有两条访问路径
+
+局域网电脑访问 Samba 的 `NAS` 共享。Samba 导出 `/mnt/pool`，mergerfs 把数据盘上的目录呈现在这里。目前池里只有 `/mnt/disk1` 一个分支，所以 `/mnt/pool/photos` 和 `/mnt/disk1/photos` 指向同一批历史照片。共享目录本身不增加备份份数。
+
+容器直接挂载所需的磁盘目录，读写权限按用途区分。CachyOS 主机负责挂载、共享、校验和定时任务。更换容器时要保留原来的路径映射。
+
+| 应用 | 主机目录 | 容器内的用途 |
+|---|---|---|
+| Immich | `/mnt/disk1/apps/immich` | `/data` 可写，管理手机上传的文件 |
+| Immich | `/mnt/disk1/photos` | `/photos` 只读，索引已有图库 |
+| Jellyfin | `/mnt/disk1/media` | `/data` 只读，扫描和播放影音 |
+| qBittorrent | `/mnt/disk1/downloads` | `/data/downloads` 可写，默认不参与 SnapRAID 校验 |
+
+只读限制仅对相应容器生效。通过可写共享修改文件仍会影响原件，尤其应避免直接移动 Immich 托管目录中的内容。
+
 ## 一份文件放在哪里
 
 | 路径 | 用途 | 恢复来源 |
@@ -17,6 +34,8 @@
 数据盘采用独立文件系统。mergerfs 在 `/mnt/pool` 提供合并视图，Samba 分享该视图。一份文件完整保存在一块盘上。扩容时先确认校验盘可用空间足够容纳最大数据盘，再逐一调整挂载、mergerfs 分支和 SnapRAID 配置。[SnapRAID 模板](configs/snapraid.conf) 只列出一块数据盘。
 
 SnapRAID 每次同步才更新校验，无法保护最后一次同步之后的所有变化。发现大量意外删除时先暂停同步。下载、回收站及临时文件等排除项以配置为准。不要把校验盘加入共享池。
+
+**扩容时还要检查直接引用磁盘路径的服务。** 例如增加第二块 4 TB 数据盘后，合并视图可提供约 8 TB 的标称容量，但现有容器和[照片备份脚本](scripts/cloud-sync.sh)仍指向第一块盘。将照片迁往新盘前，先调整挂载和备份来源，再通过[小规模恢复演练](docs/recovery.md)确认新路径已受保护。
 
 ## 双云与核心归档
 
