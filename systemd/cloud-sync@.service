@@ -1,0 +1,16 @@
+[Unit]
+Description=NAS photo backup to %i
+After=network-online.target docker.service
+Wants=network-online.target
+RequiresMountsFor=/mnt/disk1
+
+[Service]
+Type=oneshot
+User=nas
+Group=nas
+ExecStart=/home/nas/Downloads/nas-plan/scripts/cloud-sync.sh %i
+ExecStopPost=/home/nas/Downloads/nas-plan/scripts/cloud-sync.sh %i --notify
+TimeoutStartSec=22h
+TimeoutStopSec=90s
+Nice=10
+IOSchedulingClass=idle

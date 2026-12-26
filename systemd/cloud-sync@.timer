@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily NAS photo backup to %i
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 Asia/Shanghai
+Persistent=true
+RandomizedDelaySec=20min
+
+[Install]
+WantedBy=timers.target

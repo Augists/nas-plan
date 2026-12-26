@@ -1,0 +1,21 @@
+# OpenList 为双云备份提供本机 WebDAV 入口。
+# 管理员密码通过环境变量初始化。已配置实例应在管理界面改密，保留数据目录。
+# host 网络下需在 data/config.json 核对 scheme.address 和防火墙。
+services:
+  openlist:
+    image: openlistteam/openlist:latest
+    container_name: openlist
+    restart: unless-stopped
+    # 必须 host 网络：bridge 下容器解析常拿到 IPv6，而 bridge 无 IPv6 路由，
+    # 会导致 pan.baidu.com / api.alipan.com 全部 lookup timeout。
+    network_mode: host
+    # host 网络下由 data/config.json 的 scheme.address 限制监听。
+    # 恢复部署时保留 127.0.0.1，两个 rclone remote 都使用这个地址。
+    environment:
+      - PUID=${NAS_UID:-1001}
+      - PGID=${NAS_GID:-1001}
+      - UMASK=022
+      - TZ=Asia/Shanghai
+      - OPENLIST_ADMIN_PASSWORD=${OPENLIST_ADMIN_PASSWORD:?set OPENLIST_ADMIN_PASSWORD}
+    volumes:
+      - ${NAS_DOCKER_ROOT:-${HOME}/docker}/openlist/data:/opt/openlist/data

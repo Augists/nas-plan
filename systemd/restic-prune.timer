@@ -1,0 +1,10 @@
+[Unit]
+Description=每周日 05:30 restic prune
+
+[Timer]
+OnCalendar=Sun *-*-* 05:30:00
+Persistent=true
+RandomizedDelaySec=20min
+
+[Install]
+WantedBy=timers.target

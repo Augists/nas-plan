@@ -1,0 +1,14 @@
+[Unit]
+Description=snapraid scrub (每周巡检一部分数据)
+RequiresMountsFor=/mnt/disk1 /mnt/parity
+After=snapraid-sync.service
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=8h
+ExecStart=/usr/local/bin/snapraid-scrub.sh
+
+[Install]
+WantedBy=multi-user.target

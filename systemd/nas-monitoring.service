@@ -1,0 +1,13 @@
+[Unit]
+Description=启动 NAS 监控容器并刷新 Scrutiny 的磁盘设备映射
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash %h/Downloads/nas-plan/scripts/monitoring-up.sh
+RemainAfterExit=yes
+Restart=on-failure
+RestartSec=20s
+
+[Install]
+WantedBy=default.target

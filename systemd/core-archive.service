@@ -1,0 +1,18 @@
+[Unit]
+Description=NAS 核心数据加密包（配置/密钥/清单/DB dump → age → 双云盘）
+Documentation=file:/home/nas/Downloads/nas-plan/PLAN-v2.md
+After=network-online.target
+Wants=network-online.target
+RequiresMountsFor=/mnt/disk1
+
+[Service]
+Type=oneshot
+User=nas
+Group=nas
+ExecStart=/home/nas/Downloads/nas-plan/scripts/core-archive.sh
+TimeoutStartSec=2h
+StandardOutput=append:/home/nas/backups/core/core-archive.log
+StandardError=append:/home/nas/backups/core/core-archive.log
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,7 @@
+[Unit]
+Description=转发本机连接到 NAS 服务端口 %i
+After=nas-media.service nas-monitoring.service
+
+[Service]
+EnvironmentFile=%h/.config/cachyos/nas-plan/apps.env
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd ${NAS_BIND_IP}:%i

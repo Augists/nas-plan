@@ -1,0 +1,13 @@
+[Unit]
+Description=Build searchable Immich photo folders on NAS
+StartLimitIntervalSec=3600
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/cachyos/nas-plan/photo-archive.env
+ExecStart=/usr/bin/flock -n %t/nas-photo-archive.lock /usr/bin/node %h/.local/lib/nas/photo-archive.cjs --apply
+Restart=on-failure
+RestartSec=5min
+UMask=0077
+NoNewPrivileges=yes

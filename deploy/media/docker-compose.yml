@@ -1,0 +1,80 @@
+name: nas-media
+
+x-app-env: &app-env
+  PUID: "${NAS_UID:-1001}"
+  PGID: "${NAS_GID:-1001}"
+  TZ: Asia/Shanghai
+
+x-disk-guard: &disk-guard
+  type: bind
+  source: ${NAS_DATA_ROOT:-/mnt/disk1}/.nas-media-mounted
+  target: /run/nas-media-mounted
+  read_only: true
+  bind:
+    create_host_path: false
+
+services:
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    environment:
+      <<: *app-env
+      WEBUI_PORT: 8080
+      TORRENTING_PORT: 6881
+    ports:
+      - "${NAS_BIND_IP:?set NAS_BIND_IP}:8080:8080"
+      - "${NAS_BIND_IP:?set NAS_BIND_IP}:6881:6881/tcp"
+      - "${NAS_BIND_IP:?set NAS_BIND_IP}:6881:6881/udp"
+    volumes:
+      - ${NAS_DOCKER_ROOT:?set NAS_DOCKER_ROOT}/qbittorrent/config:/config
+      - type: bind
+        source: ${NAS_DATA_ROOT:-/mnt/disk1}/downloads
+        target: /data/downloads
+        bind:
+          create_host_path: false
+    restart: unless-stopped
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    environment: *app-env
+    ports:
+      - "${NAS_BIND_IP:?set NAS_BIND_IP}:7878:7878"
+    volumes:
+      - ${NAS_DOCKER_ROOT:?set NAS_DOCKER_ROOT}/radarr/config:/config
+      - type: bind
+        source: ${NAS_DATA_ROOT:-/mnt/disk1}
+        target: /data
+        bind:
+          create_host_path: false
+      - *disk-guard
+    restart: unless-stopped
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    environment: *app-env
+    ports:
+      - "${NAS_BIND_IP:?set NAS_BIND_IP}:8989:8989"
+    volumes:
+      - ${NAS_DOCKER_ROOT:?set NAS_DOCKER_ROOT}/sonarr/config:/config
+      - type: bind
+        source: ${NAS_DATA_ROOT:-/mnt/disk1}
+        target: /data
+        bind:
+          create_host_path: false
+      - *disk-guard
+    restart: unless-stopped
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    environment: *app-env
+    ports:
+      - "${NAS_BIND_IP:?set NAS_BIND_IP}:9696:9696"
+    volumes:
+      - ${NAS_DOCKER_ROOT:?set NAS_DOCKER_ROOT}/prowlarr/config:/config
+    restart: unless-stopped
+
+# 网段统一规划见 ~/.config/cachyos/nas-plan/networks.env
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${MEDIA_SUBNET:-10.200.2.0/24}

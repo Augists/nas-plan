@@ -1,0 +1,24 @@
+#!/usr/bin/bash
+set -euo pipefail
+umask 077
+cd "$HOME/.config/cachyos/nas-plan"
+if [[ -e immich-api-key || -L immich-api-key ]]; then
+  echo '已存在密钥，未覆盖。'
+  exit 1
+fi
+read -rs -p '粘贴 Immich API 密钥后按回车（输入不显示） ' phone_token
+printf '\n'
+printf '%s' "$phone_token" | node -e '
+const fs=require("node:fs")
+const key=fs.readFileSync(0,"utf8").trim()
+const owner=fs.readFileSync("photo-archive.env","utf8").match(/^IMMICH_ARCHIVE_OWNER=(.+)$/m)?.[1]
+async function connect(){
+ if(!owner||!key) throw Error()
+ const r=await fetch("http://127.0.0.1:2283/api/users/me",{headers:{"x-api-key":key},redirect:"error",signal:AbortSignal.timeout(10000)})
+ if(!r.ok||(await r.json()).id!==owner) throw Error()
+ fs.writeFileSync("immich-api-key",key+"\n",{mode:0o600,flag:"wx"})
+}
+connect().catch(()=>{console.error("未能保存密钥，请检查账号、密钥和 user.read 权限。");process.exitCode=1})'
+unset phone_token
+systemctl --user start nas-photo-archive.service
+echo 'Phone 已完成首次同步。'

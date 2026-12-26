@@ -1,0 +1,12 @@
+[Unit]
+Description=每日 04:30 健康检查
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+# 开机 10 分钟后也跑一次，便于验证
+OnBootSec=10min
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

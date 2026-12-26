@@ -1,0 +1,17 @@
+[Unit]
+Description=mergerfs 合并视图 /mnt/pool
+Documentation=file:/home/nas/Downloads/nas-plan/PLAN-v2.md
+After=local-fs.target
+RequiresMountsFor=/mnt/disk1
+Before=smb.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# mergerfs 2.42 起 use_ino 成为默认；不再需要 fsname 等 fuse 参数
+ExecStart=/usr/bin/mergerfs -o allow_other,category.create=epmfs,minfreespace=50G /mnt/disk1 /mnt/pool
+ExecStop=/usr/bin/fusermount3 -u /mnt/pool
+ExecReload=/bin/sh -c "umount /mnt/pool 2>/dev/null; /usr/bin/mergerfs -o allow_other,category.create=epmfs,minfreespace=50G /mnt/disk1 /mnt/pool"
+
+[Install]
+WantedBy=multi-user.target

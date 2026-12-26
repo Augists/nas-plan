@@ -1,0 +1,17 @@
+[Unit]
+Description=restic check（月度深度校验，读 2% 数据比对 hash）
+RequiresMountsFor=/mnt/disk1 /mnt/pool
+After=network-online.target
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=12h
+EnvironmentFile=/etc/restic/env
+ExecStart=/usr/bin/restic check --read-data-subset=2%
+StandardOutput=append:/var/log/nas/restic.log
+StandardError=append:/var/log/nas/restic.log
+
+[Install]
+WantedBy=multi-user.target

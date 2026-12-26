@@ -1,0 +1,11 @@
+[Unit]
+Description=每月 1 日 06:30 restic 深度校验
+
+[Timer]
+OnCalendar=*-*-01 06:30:00
+Persistent=true
+RandomizedDelaySec=30min
+AccuracySec=1h
+
+[Install]
+WantedBy=timers.target

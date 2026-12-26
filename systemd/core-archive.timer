@@ -1,0 +1,10 @@
+[Unit]
+Description=每月 1 日 05:00 生成核心数据加密包
+
+[Timer]
+OnCalendar=*-*-01 05:00:00
+Persistent=true
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target

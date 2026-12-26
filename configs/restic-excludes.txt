@@ -1,0 +1,39 @@
+# restic 排除清单  →  /etc/restic/excludes.txt
+# 语法：每行一个 pattern，支持 * ? [] 和 **（跨目录通配）
+# 注意：pattern 匹配的是"完整路径"，写 /mnt/pool/... 这种绝对路径最不容易错
+
+# 临时/下载：高频变动，备份它等于自杀
+/mnt/pool/disk*/downloads
+/mnt/pool/downloads
+/mnt/pool/**/downloads
+
+# 回收站
+/mnt/pool/**/.recycle
+/mnt/pool/**/.Trash-*
+/mnt/pool/**/#recycle
+
+# 系统垃圾
+/mnt/pool/**/lost+found
+/mnt/pool/**/@eaDir
+/mnt/pool/**/@Recently-Snapshot
+/mnt/pool/**/Thumbs.db
+/mnt/pool/**/.DS_Store
+/mnt/pool/**/desktop.ini
+
+# 缓存/中间产物
+/mnt/pool/**/node_modules
+/mnt/pool/**/__pycache__
+/mnt/pool/**/*.tmp
+/mnt/pool/**/*.part
+/mnt/pool/**/*.crdownload
+/mnt/pool/**/.cache
+/mnt/pool/**/Cache
+
+# 媒体：不进 restic（改用 rclone 单向镜像，见 05-backup 文档）
+# 若你有不可替代的家庭录像，把下面几行注掉，或单独建 family-video 目录
+/mnt/pool/media
+/mnt/pool/**/media
+
+# snapraid 自己的文件
+/mnt/pool/**/snapraid.content
+/mnt/pool/**/snapraid.parity

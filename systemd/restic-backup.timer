@@ -1,0 +1,11 @@
+[Unit]
+Description=每日 02:30 restic 备份
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+RandomizedDelaySec=10min
+AccuracySec=5min
+
+[Install]
+WantedBy=timers.target

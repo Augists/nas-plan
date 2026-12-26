@@ -1,0 +1,15 @@
+[Unit]
+Description=restic 增量备份到云
+RequiresMountsFor=/mnt/disk1 /mnt/pool
+After=network-online.target
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=8h
+EnvironmentFile=/etc/restic/env
+ExecStart=/usr/local/bin/restic-backup.sh
+
+[Install]
+WantedBy=multi-user.target

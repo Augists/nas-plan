@@ -1,0 +1,51 @@
+name: nas-monitoring
+
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    network_mode: host
+    environment:
+      UPTIME_KUMA_HOST: "${NAS_BIND_IP:?set NAS_BIND_IP}"
+      PORT: "3001"
+      TZ: Asia/Shanghai
+    volumes:
+      - ${NAS_DOCKER_ROOT:?set NAS_DOCKER_ROOT}/uptime-kuma/data:/app/data
+    restart: unless-stopped
+
+  scrutiny:
+    image: ghcr.io/analogj/scrutiny:latest-omnibus
+    cap_add:
+      - SYS_RAWIO
+    devices:
+      - "${SCRUTINY_DATA_DEVICE:?set SCRUTINY_DATA_DEVICE}:/dev/sda"
+      - "${SCRUTINY_PARITY_DEVICE:?set SCRUTINY_PARITY_DEVICE}:/dev/sdb"
+    volumes:
+      - /run/udev:/run/udev:ro
+      - ${NAS_DOCKER_ROOT:?set NAS_DOCKER_ROOT}/scrutiny/config:/opt/scrutiny/config
+      - ${NAS_DOCKER_ROOT:?set NAS_DOCKER_ROOT}/scrutiny/influxdb:/opt/scrutiny/influxdb
+    healthcheck:
+      test: ["CMD", "curl", "--max-time", "5", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/api/summary"]
+      interval: 10s
+      timeout: 6s
+      start_period: 60s
+      retries: 5
+    restart: unless-stopped
+
+  scrutiny-proxy:
+    image: nginx:stable-alpine
+    depends_on:
+      scrutiny:
+        condition: service_healthy
+    ports:
+      - "${NAS_BIND_IP:?set NAS_BIND_IP}:8081:8080"
+    volumes:
+      - ./scrutiny-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${NAS_DOCKER_ROOT:?set NAS_DOCKER_ROOT}/scrutiny/config/htpasswd:/etc/nginx/scrutiny.htpasswd:ro
+    restart: unless-stopped
+
+# 网段统一规划见 ~/.config/cachyos/nas-plan/networks.env
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${MONITORING_SUBNET:-10.200.3.0/24}

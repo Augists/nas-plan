@@ -1,0 +1,17 @@
+[Unit]
+Description=snapraid sync (每日校验同步)
+Documentation=file:/home/nas/Downloads/nas-plan/10-schedule.md
+RequiresMountsFor=/mnt/disk1 /mnt/parity
+After=network-online.target
+# 确保 restic 备份先跑完（备份是更重要的事）
+After=restic-backup.service
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=12h
+ExecStart=/usr/local/bin/snapraid-sync.sh
+
+[Install]
+WantedBy=multi-user.target

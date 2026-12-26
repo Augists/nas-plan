@@ -1,0 +1,40 @@
+# ============================================================
+# /etc/fstab 追加片段  —— T1（新盘到货当天）再启用
+# 用法：把下面几行按需取消注释，UUID 用 blkid 查到的真实值替换
+# 关键点：
+#   1) 一律用 UUID，不用 /dev/sdX（USB 枚举顺序会变）
+#   2) nofail：柜子没插/盘掉了，系统照样能启动
+#   3) x-systemd.requires-mounts-for：保证 mergerfs 在底层盘之后挂载
+#   4) 不要给 /mnt/pool 加 nofail（底层没挂上就不该出现空 pool）
+# ============================================================
+
+# ── 数据盘 ──────────────────────────────────────────────
+# 现有 ST4000NM0033（原来挂在 /mnt/data）
+UUID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  /mnt/disk1  ext4  defaults,noatime,nofail,x-systemd.device-timeout=30s  0 2
+
+# 以后加的盘（T3/T4 取消注释）
+#UUID=...  /mnt/disk2  ext4  defaults,noatime,nofail,x-systemd.device-timeout=30s  0 2
+#UUID=...  /mnt/disk3  ext4  defaults,noatime,nofail,x-systemd.device-timeout=30s  0 2
+#UUID=...  /mnt/disk4  ext4  defaults,noatime,nofail,x-systemd.device-timeout=30s  0 2
+
+# ── 校验盘（新 4T）──────────────────────────────────────
+UUID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  /mnt/parity  ext4  defaults,noatime,nofail,x-systemd.device-timeout=30s  0 2
+# 第二校验盘（以后加第 6 块盘时）
+#UUID=...  /mnt/parity2  ext4  defaults,noatime,nofail,x-systemd.device-timeout=30s  0 2
+
+# ── 合并视图（mergerfs）─────────────────────────────────
+# 只列已存在的分支；加盘后把新分支追加到冒号列表里再 remount
+# category.create=epmfs：同目录尽量留在同一块盘 → snapraid 局部性好
+# minfreespace=50G：单盘剩余低于此值不再写
+# 仅在不使用 mergerfs-pool.service 时启用下一行
+# /mnt/disk1  /mnt/pool  fuse.mergerfs  defaults,allow_other,use_ino,fsname=pool,category.create=epmfs,minfreespace=50G,moveonenospc=true,x-systemd.requires-mounts-for=/mnt/disk1  0 0
+
+# 多盘版本示例（T3 之后）：
+#/mnt/disk1:/mnt/disk2:/mnt/disk3  /mnt/pool  fuse.mergerfs  defaults,allow_other,use_ino,fsname=pool,category.create=epmfs,minfreespace=50G,moveonenospc=true,x-systemd.requires-mounts-for=/mnt/disk1,x-systemd.requires-mounts-for=/mnt/disk2,x-systemd.requires-mounts-for=/mnt/disk3  0 0
+
+# ── 前置条件 ────────────────────────────────────────────
+# /etc/fuse.conf 里必须有（去掉注释）：
+#   user_allow_other
+#
+# 挂载目录要先建好：
+#   sudo mkdir -p /mnt/{disk1,disk2,disk3,disk4,parity,parity2,pool}

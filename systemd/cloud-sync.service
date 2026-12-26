@@ -1,0 +1,7 @@
+[Unit]
+Description=云盘同步（photos + Immich 上传）
+Wants=cloud-sync@aliyun.service cloud-sync@baidu.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/true

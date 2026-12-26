@@ -1,0 +1,19 @@
+services:
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:latest
+    container_name: jellyfin
+    # 用 host 网络：避免容器 DNS 受 v2rayA 劫持影响（元数据刮削需要外网）
+    network_mode: host
+    environment:
+      - PUID=${NAS_UID:-1001}
+      - PGID=${NAS_GID:-1001}
+      - TZ=Asia/Shanghai
+    volumes:
+      - ${NAS_DOCKER_ROOT:-${HOME}/docker}/jellyfin/config:/config
+      - ${NAS_DOCKER_ROOT:-${HOME}/docker}/jellyfin/cache:/cache
+      - /mnt/disk1/media:/data:ro
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${NAS_RENDER_GID:-987}"
+    restart: unless-stopped

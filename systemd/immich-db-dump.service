@@ -1,0 +1,11 @@
+[Unit]
+Description=Immich 数据库每日导出
+After=docker.service
+RequiresMountsFor=/mnt/disk1
+
+[Service]
+Type=oneshot
+User=nas
+Group=nas
+ExecStart=/home/nas/Downloads/nas-plan/scripts/immich-db-dump.sh
+TimeoutStartSec=30min

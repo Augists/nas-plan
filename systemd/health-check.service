@@ -1,0 +1,13 @@
+[Unit]
+Description=每日健康检查（挂载/校验/备份新鲜度/SMART/容量）
+After=snapraid-sync.service restic-backup.service
+
+[Service]
+EnvironmentFile=-/etc/nas/health.env
+Type=oneshot
+Nice=15
+TimeoutStartSec=30min
+ExecStart=/usr/local/bin/health-check.sh
+
+[Install]
+WantedBy=multi-user.target
