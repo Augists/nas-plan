@@ -12,7 +12,7 @@ text {font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
 </style>
 <rect width="1080" height="730" rx="20" fill="#f1f5f9"/>
 <text x="32" y="46" class="head" text-anchor="start">CachyOS  /  存储架构</text>
-<text x="1048" y="45" class="sub" text-anchor="end">1 块 NVMe 系统盘   +   2 块 USB 硬盘</text>
+<text x="1048" y="45" class="sub" text-anchor="end">Linux 服务器  ·  Ryzen 5 5600G   +   四盘位 USB 硬盘柜</text>
 <rect x="30" y="72" width="328" height="144" rx="14" fill="white" stroke="#cfdae6"/>
 <g transform="translate(52 94)">
 <path d="M0 1h31v20H0z M15 21v7m-8 0h16" stroke="#08766f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
