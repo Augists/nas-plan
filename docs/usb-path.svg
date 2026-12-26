@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="294" viewBox="0 0 1060 294" role="img" aria-labelledby="title desc">
+<title id="title">四盘位硬盘柜的 USB 通路</title>
+<desc id="desc">控制器根节点显示 10 Gbit/s，AS2107 当前上行协商为 5 Gbit/s。四个盘位的桥接器分别显示 5 Gbit/s，共享上行。</desc>
+<style>text{font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;text-anchor:middle}</style>
+<rect width="100%" height="100%" rx="18" fill="#f1f5f9"/>
+<rect x="20" y="65" width="226" height="157" rx="12" fill="white" stroke="#d1dce6"/>
+<text x="133" y="105" font-size="21" font-weight="700" fill="#112f47">服务器 USB 根节点</text>
+<text x="133" y="148" font-size="29" font-weight="700" fill="#112f47">10 Gbit/s</text>
+<text x="133" y="190" font-size="18" font-weight="400" fill="#40566c">控制器报告值</text>
+<path d="M246 143H474m-9 -8 9 8-9 8" fill="none" stroke="#a35412" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="360" y="103" font-size="18" font-weight="400" fill="#40566c">当前上行协商</text>
+<text x="360" y="131" font-size="24" font-weight="700" fill="#a35412">5 Gbit/s</text>
+<text x="360" y="178" font-size="18" font-weight="400" fill="#a35412">四个盘位共用</text>
+<rect x="476" y="65" width="240" height="157" rx="12" fill="#112f47" stroke="#d1dce6"/>
+<text x="596" y="104" font-size="22" font-weight="700" fill="white">硬盘柜 AS2107</text>
+<text x="596" y="147" font-size="25" font-weight="700" fill="#92ebdc">5 / 10 Gbit/s</text>
+<text x="596" y="189" font-size="18" font-weight="400" fill="white">设备声明的能力</text>
+<path d="M716 143H747M747 42V240" fill="none" stroke="#08766f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M747 42h28" fill="none" stroke="#08766f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="775" y="18" width="263" height="49" rx="12" fill="white" stroke="#d1dce6"/>
+<text x="906" y="49" font-size="19" font-weight="700" fill="#08766f">盘位桥接 1   ·   5 Gbit/s</text>
+<path d="M747 108h28" fill="none" stroke="#08766f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="775" y="84" width="263" height="49" rx="12" fill="white" stroke="#d1dce6"/>
+<text x="906" y="115" font-size="19" font-weight="700" fill="#08766f">盘位桥接 2   ·   5 Gbit/s</text>
+<path d="M747 174h28" fill="none" stroke="#08766f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="775" y="150" width="263" height="49" rx="12" fill="white" stroke="#d1dce6"/>
+<text x="906" y="181" font-size="19" font-weight="700" fill="#08766f">盘位桥接 3   ·   5 Gbit/s</text>
+<path d="M747 240h28" fill="none" stroke="#08766f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="775" y="216" width="263" height="49" rx="12" fill="white" stroke="#d1dce6"/>
+<text x="906" y="247" font-size="19" font-weight="700" fill="#08766f">盘位桥接 4   ·   5 Gbit/s</text>
+</svg>

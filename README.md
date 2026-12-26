@@ -16,23 +16,53 @@
 |---|---|---|
 | Linux 服务器 | CachyOS，AMD Ryzen 5 5600G，6 核 12 线程，集成 Radeon 显卡 | 同时运行文件共享、照片索引、影音、下载和监控服务 |
 | 系统盘 | 约 1 TB NVMe SSD，Btrfs | 存放系统、容器配置和 PostgreSQL 活动数据库，减少机械盘上的随机读写 |
-| 外接硬盘柜 | 四盘位直连存储（DAS），共用一条 5 Gbit/s USB 链路 | 每块盘分别交给 Linux 管理，文件系统和校验方式由主机决定 |
+| 外接硬盘柜 | 四盘位 D4 DAS，AS2107 集线器声明支持 5 和 10 Gbit/s，当前上行为 5 Gbit/s | 每块盘分别交给 Linux 管理，文件系统和校验方式由主机决定 |
 | 数据盘 | 4 TB 机械盘，ext4，挂载到 `/mnt/disk1` | 存放照片、影音、下载、个人文件和数据库导出 |
 | 校验盘 | 4 TB 机械盘，ext4，挂载到 `/mnt/parity` | 存放 SnapRAID 校验数据，独立于共享目录 |
 
 **当前两块参与存储方案的 4 TB 硬盘，提供约 4 TB（3.6 TiB）的共享容量。** 四个盘位共用带宽和供电，多盘同时读写会争用链路，硬盘柜掉电也会让多块盘一起离线。这是照片还要备份到柜外的原因。
 
+### USB 通路到底是 5 还是 10 Gbit/s？
+
+![USB 根节点显示 10 Gbit/s，硬盘柜上行实际协商为 5 Gbit/s，四个盘位共享上行](docs/usb-path.svg)
+
+**这次连接实际跑在 5 Gbit/s 档位。** 图中标的是链路速率，文件传输还受机械盘、协议开销和并发负载影响。四个盘位的桥接器即使没有插盘也可能被系统识别。核对方法和判断边界见[USB 通路实测](PLAN-v2.md#usb-通路实测)。
+
 ## 技术总览
 
-| 要解决的问题 | 采用的工具 | 在这套系统里怎么用 |
+### 从硬盘到共享目录
+
+| 层次 | 关键工具 | 在这套系统里怎么配合 |
 |---|---|---|
-| 多块盘只用一个共享入口 | ext4、mergerfs、Samba | 每块数据盘单独格式化，mergerfs 合并目录，Samba 将 `/mnt/pool` 共享为 `NAS` |
-| 数据盘损坏后如何恢复 | SnapRAID | 每日更新独立校验盘，每周抽检。缺盘时脚本会中止同步 |
-| 让应用和磁盘分开维护 | Docker Compose、systemd | 主机负责挂载、校验和定时任务，容器按用途挂载目录，应用升级时保留原数据 |
-| 照片既能在手机看，也能按目录查 | Immich、PostgreSQL、Node.js | Immich 管理原件和相册，Phone 脚本按时间、地点和事件生成目录与搜索页 |
-| 下载、整理和播放影音 | qBittorrent、Prowlarr、Sonarr、Radarr、Jellyfin | 分别负责下载、索引源管理、剧集和电影整理，Jellyfin 只读访问媒体库 |
-| 重要资料在柜外有副本 | OpenList、rclone、age | 通过 WebDAV 分别复制到阿里云盘和百度网盘。照片每日复制，数据库导出和配置每月加密打包上传 |
-| 发现服务中断、硬盘异常和备份过期 | Uptime Kuma、Scrutiny、smartmontools、Bark | 查看服务可用性和硬盘健康，脚本检查各项任务的最近成功时间并推送告警 |
+| 磁盘与挂载 | Btrfs、ext4、UUID、fstab、systemd | NVMe 承载系统与活跃数据库。机械盘用 UUID 识别，避免重启后盘符变化。校验和备份脚本检查挂载点，避免缺盘时误操作 |
+| 目录合并与共享 | mergerfs、FUSE、Samba / SMB | [合并服务](systemd/mergerfs-pool.service)先挂载数据目录，再由 Samba 导出一个 NAS 共享。通过 Linux 文件权限和 Samba 账户控制访问 |
+| 本地容错 | SnapRAID、ionice | [同步](scripts/snapraid-sync.sh)更新校验，[抽检](scripts/snapraid-scrub.sh)以低 I/O 优先级检查部分数据。content 索引分别保存在系统盘和校验盘 |
+| 部署与调度 | Docker Compose、systemd 服务和定时器、Bash、flock | 主机掌握磁盘和任务调度，应用分组运行在容器中。长任务使用锁避免同一实例重入，运行结果可在 journal 和任务日志中追踪 |
+
+### 从客户端到应用
+
+| 用途 | 关键工具 | 在这套系统里怎么配合 |
+|---|---|---|
+| 局域网、本机与异地访问 | Tailscale、UFW、systemd-socket-proxyd | 局域网按服务地址访问，异地设备通过 Tailscale 私网接入。本机用[回环转发](systemd/nas-loopback@.socket)访问绑定局域网地址的管理界面。防火墙与 Docker 端口映射要分别核查 |
+| 手机备份与检索 | [Immich](deploy/immich/)、PostgreSQL、VectorChord、Valkey、Immich Machine Learning | 原件落盘，数据库保存相册关系和向量索引，Valkey 支撑后台作业，机器学习容器承担识别与检索相关计算 |
+| 按事件浏览 | Node.js、SQL、Immich API、相对软链接 | [Phone](PHOTO-ARCHIVE.md) 只读查询拍摄信息，按时间与地点生成目录、HTML 搜索页和 CSV。提供专用密钥后可追加标签和相册 |
+| 下载与整理 | [Prowlarr、Sonarr、Radarr、qBittorrent](deploy/media/) | Prowlarr 管理索引源，Sonarr 和 Radarr 分别管理剧集和电影，qBittorrent 下载。同盘目录支持硬链接导入，做种和媒体库可以共用文件内容 |
+| 播放 | [Jellyfin](deploy/jellyfin/)、VA-API | 只读挂载媒体库，保留核显设备映射。需要转码时可在应用内启用硬件加速 |
+
+### 从本机保护到异地恢复
+
+![本地校验、每日图库复制、每月加密核心归档各自的输入、工具和核验方式](docs/protection.svg)
+
+| 环节 | 关键工具 | 在这套系统里怎么配合 |
+|---|---|---|
+| 数据库备份 | pg_dumpall、gzip、Python sqlite3 | [每日导出](scripts/immich-db-dump.sh) PostgreSQL 并检查压缩文件。每月打包前给 OpenList、媒体管理和监控应用的 SQLite 数据库制作快照并检查 |
+| 图库上云 | OpenList、WebDAV、rclone | [每端独立任务](scripts/cloud-sync.sh)分批复制小文件、XMP、历史图库和大文件，完成单向核对才更新成功标记。等长改写可能漏检 |
+| 核心包上云 | GNU tar、zstd、age、SHA-256 | [归档脚本](scripts/core-archive.sh)收集配置、清单、快照和最近的数据库导出。加密后上传两个云端，再读回核对。解密私钥单独保管 |
+| 磁盘健康 | smartmontools、smartd、Scrutiny、Nginx | smartd 监测硬盘异常，Scrutiny 展示 SMART 历史，Nginx 为其管理界面加上访问认证 |
+| 可用性与告警 | Uptime Kuma、journalctl、Bark | Kuma 检查服务可达性，[每日体检](scripts/health-check.sh)另查挂载、容量、SMART 和任务上次成功时间，异常时推送通知 |
+| 迁移与演练 | [磁盘清单](scripts/disk-manifest.sh)、sha256sum、cmp | 迁移前记录路径、大小、时间和抽样哈希。恢复时从两端取回样本，和原件逐字节比较 |
+
+**方案边界**。当前双云使用阿里云盘和百度网盘。早期的 Restic 与 OSS 工具保留作可选方案，不参与上述定时流程。Tailscale、UFW 依赖本机网络配置，仓库没有附带私人网络规则。
 
 ## 为什么这样选
 
