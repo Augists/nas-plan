@@ -29,6 +29,12 @@ if ! ionice -c3 snapraid scrub -p 8 -o 2 2>&1 | tee -a "$LOG"; then
     exit 1
 fi
 
-snapraid status 2>&1 | tee -a "$LOG"
-date +%s > "$STATE_DIR/last-scrub-ok"
+if ! snapraid status 2>&1 | tee -a "$LOG"; then
+    log "错误：snapraid status 失败，保留上次成功时间"
+    exit 1
+fi
+if ! date +%s > "$STATE_DIR/last-scrub-ok"; then
+    log "错误：无法记录 scrub 成功时间"
+    exit 1
+fi
 log "===== scrub 完成 ====="
