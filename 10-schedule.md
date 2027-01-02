@@ -20,6 +20,7 @@ systemctl --user --failed
 journalctl -u snapraid-scrub.service -n 25
 journalctl -u core-archive.service -n 10
 stat -c '%y %n' ~/.local/state/nas-backup/{core-archive,immich-db-dump,cloud-sync-{aliyun,baidu}}.ok
+stat -c '%y %n' /var/lib/nas/last-{sync,scrub}-ok ~/.local/state/nas-photo-archive/last-ok
 journalctl -u health-check.service -n 20
 journalctl --user -u nas-photo-archive.service -n 10
 ```
@@ -27,8 +28,9 @@ journalctl --user -u nas-photo-archive.service -n 10
 ## 如何判断任务是否成功
 
 - `list-timers` 的 LAST 只记录定时器触发时间。手动启动服务后，最近一次完成时间可能晚于 LAST。一次性服务成功后通常回到 `inactive`。用 `systemctl show -p Result -p ExecMainExitTimestamp 单元名.service` 查看结果，结束时间为空时查 journal 和成功标记，单凭 `Result=success` 无法确认执行过。
-- [健康检查](scripts/health-check.sh)检查排期、服务结果和成功标记的年龄。默认阈值为 SnapRAID 同步 48 小时、数据库导出和每个云端各 36 小时、核心归档 792 小时（33 天）。同步标记默认在 `/var/lib/nas/last-sync-ok`。04:30 检查时当天的云同步可能仍在运行，前一天的成功标记也可能仍有效。
-- Phone 整理和每周 scrub 没有纳入上述时效检查，分别查看用户和系统日志。scrub 成功只说明本轮抽检通过，可从日志中的 `not scrubbed` 查看尚未抽检的比例。
+- [健康检查](scripts/health-check.sh)核对定时器、服务结果和成功标记的修改时间。Phone 整理、数据库导出和每个云端的时效均为 36 小时。SnapRAID 同步默认为 48 小时，每周抽检为 192 小时（8 天），核心归档为 792 小时（33 天）。服务明确失败时，下次检查就会告警。任务运行中仍检查已有标记是否过期。04:30 云同步可能尚未结束，前一天的成功标记也可能仍有效。
+- SnapRAID 任务和随后的 `status` 命令成功后，脚本才会原子替换 `/var/lib/nas/last-sync-ok` 或 `last-scrub-ok`。抽检成功仅代表本轮通过，查看日志中的 `not scrubbed` 了解未抽检比例。周六健康检查可能早于本轮抽检结束，故障可能到次日才告警。
+- 在 `/etc/nas/health.env` 设置 `NAS_PHOTO_USER` 后，系统级检查会查询该账户的用户定时器和服务。整理成功后由用户单元更新 `~/.local/state/nas-photo-archive/last-ok`。手动运行 Node 脚本不会刷新此标记。未部署 Phone 时省略该变量。
 
 重启后确认数据盘、校验盘和池确实挂载，检查 Docker 容器健康、SMB 读取及 Immich 原图，再确认下次排期。
 

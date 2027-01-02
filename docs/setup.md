@@ -28,4 +28,5 @@
 
 - 将 [脚本](../scripts/) 中的 health-check.sh、nas-notify.sh、smartd-notify.sh、snapraid-sync.sh、snapraid-scrub.sh 安装到 /usr/local/bin，由 root 持有。按 [health.env 示例](../configs/health.env.example) 设置 /etc/nas/health.env。通知配置参考 [notify.env.example](../configs/notify.env.example)，系统任务读取 /etc/nas/notify.env，用户任务读取配置根目录。仅允许受信任账户写入。
 - [单元模板](../systemd/) 中 nas-media、nas-monitoring、nas-photo-archive 放入用户单元目录，按需启用 linger。其余按用途选装至 /etc/systemd/system。核对 User、ExecStart 和挂载依赖。双云、数据库导出、核心归档和监控启动脚本直接引用项目路径。
+- 要监控 Phone 整理，在 `/etc/nas/health.env` 中将 `NAS_PHOTO_USER` 设为运行用户单元的账户，并启用该账户的 linger。升级时一并更新 `health-check.service` 和 `nas-photo-archive.service`，重新加载两级单元。首次成功运行用户服务后才有成功标记。
 - 先按[Phone 手册](../PHOTO-ARCHIVE.md)预览。核对两端 remote，离线保管 age 私钥。分别执行系统和用户级 daemon-reload，按[运行手册](../10-schedule.md)逐项启用并核查日志。旧单实例同步、Restic、OSS 默认不启用。

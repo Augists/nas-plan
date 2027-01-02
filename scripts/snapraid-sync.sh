@@ -43,8 +43,16 @@ if ! snapraid status 2>&1 | tee -a "$LOG"; then
     log "错误：snapraid status 失败，保留上次成功时间"
     exit 1
 fi
-if ! date +%s > "$STATE_DIR/last-sync-ok"; then
-    log "错误：无法记录 sync 成功时间"
+# 同目录临时文件，只有完整写入后才替换上次成功记录。
+marker="$STATE_DIR/last-sync-ok"
+if ! tmp=$(mktemp "$marker.XXXXXX"); then
+    log "错误：无法创建 sync 成功时间临时文件"
     exit 1
 fi
+trap 'rm -f -- "$tmp"' EXIT
+if ! date +%s > "$tmp" || ! chmod 0644 "$tmp" || ! mv -fT -- "$tmp" "$marker"; then
+    log "错误：无法记录 sync 成功时间，保留上次成功时间"
+    exit 1
+fi
+trap - EXIT
 log "===== sync 完成 ====="

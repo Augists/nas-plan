@@ -4,7 +4,7 @@
 # 放在 /usr/local/bin/snapraid-scrub.sh
 # 每周读一部分数据校验，低负载、可长期跑
 #   -p 8  → 每次检查 8% 的数据
-#   -o 2  → 2 天内改过的文件不查（避免和刚写入的数据打架）
+#   -o 2  → 跳过最近 2 天内已检查的块
 # ============================================================
 set -uo pipefail
 
@@ -33,8 +33,16 @@ if ! snapraid status 2>&1 | tee -a "$LOG"; then
     log "错误：snapraid status 失败，保留上次成功时间"
     exit 1
 fi
-if ! date +%s > "$STATE_DIR/last-scrub-ok"; then
-    log "错误：无法记录 scrub 成功时间"
+# 同目录临时文件，只有完整写入后才替换上次成功记录。
+marker="$STATE_DIR/last-scrub-ok"
+if ! tmp=$(mktemp "$marker.XXXXXX"); then
+    log "错误：无法创建 scrub 成功时间临时文件"
     exit 1
 fi
+trap 'rm -f -- "$tmp"' EXIT
+if ! date +%s > "$tmp" || ! chmod 0644 "$tmp" || ! mv -fT -- "$tmp" "$marker"; then
+    log "错误：无法记录 scrub 成功时间，保留上次成功时间"
+    exit 1
+fi
+trap - EXIT
 log "===== scrub 完成 ====="

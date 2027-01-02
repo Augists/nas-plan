@@ -100,9 +100,9 @@ fi
 # Persistent=true 初始化时也会创建时间戳。只有时间戳从未更新、
 # 服务没有启动记录且仍在首次排期内，才作为等待处理。
 waiting_first_run() {
-    local job=$1 maxh=$2 stamp born modified started now deadline month
-    stamp="/var/lib/systemd/timers/stamp-$job.timer"
-    started=$(systemctl show -p ExecMainStartTimestamp --value "$job.service") || return 1
+    local job=$1 maxh=$2 stamp=$3 born modified started now deadline month
+    shift 3
+    started=$("$@" show -p ExecMainStartTimestamp --value "$job.service") || return 1
     [[ -z $started || $started == n/a ]] || return 1
     born=$(stat -c %W -- "$stamp") || return 1
     modified=$(stat -c %Y -- "$stamp") || return 1
@@ -122,31 +122,46 @@ waiting_first_run() {
 
 check_job() {
     local job=$1 label=$2 marker=$3 maxh=$4 scheduled result previous modified age activity
-    if ! systemctl is-active --quiet "$job.timer"; then
-        note "$label 的定时任务未运行"
+    local stamp="/var/lib/systemd/timers/stamp-$job.timer"
+    local -a ctl=(systemctl)
+    if [[ -n ${5:-} ]]; then
+        stamp="$5/.local/share/systemd/timers/stamp-$job.timer"
+        ctl+=(--user --machine="$NAS_PHOTO_USER@.host")
+    fi
+    if ! "${ctl[@]}" is-active --quiet "$job.timer"; then
+        note "$label 的定时任务未运行或无法连接 systemd"
         return
     fi
-    activity=$(systemctl show -p ActiveState --value "$job.service" 2>/dev/null)
-    if [[ $activity == activating || $activity == active ]]; then
+    activity=$("${ctl[@]}" show -p ActiveState --value "$job.service" 2>/dev/null)
+    if [[ -z $activity ]]; then
+        note "$label 无法读取服务状态"
         return
     fi
-    scheduled=$(systemctl show -p NextElapseUSecRealtime --value "$job.timer" 2>/dev/null)
-    if [[ -z $scheduled || $scheduled == "n/a" ]]; then
-        note "$label 没有下次排期"
-    fi
-    result=$(systemctl show -p Result --value "$job.service" 2>/dev/null)
-    if [[ -n $result && $result != success ]]; then
-        note "$label 最近一次执行失败（$result）"
-        return
+    local running=0
+    [[ $activity == activating || $activity == active ]] && running=1
+    if (( !running )); then
+        scheduled=$("${ctl[@]}" show -p NextElapseUSecRealtime --value "$job.timer" 2>/dev/null)
+        if [[ -z $scheduled || $scheduled == "n/a" ]]; then
+            note "$label 没有下次排期"
+        fi
+        result=$("${ctl[@]}" show -p Result --value "$job.service" 2>/dev/null)
+        if [[ -z $result ]]; then
+            note "$label 无法读取执行结果"
+            return
+        fi
+        if [[ $result != success ]]; then
+            note "$label 最近一次执行失败（$result）"
+            return
+        fi
     fi
     if modified=$(stat -c %Y -- "$marker" 2>/dev/null); then
-        age=$(( ( $(date +%s) - modified ) / 3600 ))
-        if (( age > maxh )); then
-            note "$label 已 ${age} 小时未成功（阈值 ${maxh} 小时）"
+        age=$(( $(date +%s) - modified ))
+        if (( age > maxh * 3600 )); then
+            note "$label 已 $((age / 3600)) 小时未成功（阈值 ${maxh} 小时）"
         fi
-    else
-        previous=$(systemctl show -p LastTriggerUSec --value "$job.timer" 2>/dev/null)
-        if waiting_first_run "$job" "$maxh"; then
+    elif (( !running )); then
+        previous=$("${ctl[@]}" show -p LastTriggerUSec --value "$job.timer" 2>/dev/null)
+        if waiting_first_run "$job" "$maxh" "$stamp" "${ctl[@]}"; then
             echo "$label 等待首次执行（$scheduled）"
         elif [[ -n $previous && $previous != "n/a" ]]; then
             note "$label 已触发但没有成功记录"
@@ -156,6 +171,15 @@ check_job() {
     fi
 }
 check_job snapraid-sync "SnapRAID 同步" "$STATE_DIR/last-sync-ok" "$SYNC_MAX_HOURS"
+check_job snapraid-scrub "SnapRAID 抽检" "$STATE_DIR/last-scrub-ok" 192
+if [[ -n ${NAS_PHOTO_USER:-} ]]; then
+    photo_home=$(getent passwd "$NAS_PHOTO_USER" | cut -d: -f6)
+    if [[ $photo_home == /* ]]; then
+        check_job nas-photo-archive "Phone 整理" "$photo_home/.local/state/nas-photo-archive/last-ok" 36 "$photo_home"
+    else
+        note "Phone 整理用户不存在或家目录无效"
+    fi
+fi
 check_job immich-db-dump "Immich 数据库导出" "$BACKUP_STATE_DIR/immich-db-dump.ok" 36
 for cloud in aliyun baidu; do
     check_job "cloud-sync@$cloud" "照片备份 $cloud" "$BACKUP_STATE_DIR/cloud-sync-$cloud.ok" 36
